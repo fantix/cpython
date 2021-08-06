@@ -489,12 +489,14 @@ class SSLProtocol(protocols.Protocol):
         if self._session_established:
             self._session_established = False
             self._loop.call_soon(self._app_protocol.connection_lost, exc)
-        else:
-            # Most likely an exception occurred while in SSL handshake.
-            # Just mark the app transport as closed so that its __del__
-            # doesn't complain.
-            if self._app_transport is not None:
-                self._app_transport._closed = True
+        # Even though the guideline is to always close transports explicitly,
+        # it doesn't make much sense to emit a ResourceWarning in __del__()
+        # without an explicit transport.close() when the underlying connection
+        # is lost (the "transport" is actually closed already). In ths case,
+        # just mark the app transport as closed so that its __del__
+        # doesn't complain.
+        if self._app_transport is not None:
+            self._app_transport._closed = True
         self._transport = None
         self._app_transport = None
         if getattr(self, '_handshake_timeout_handle', None):
